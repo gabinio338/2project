@@ -1,55 +1,43 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.Json;
 
 public class BookManager
 {
     private List<Book> books = new List<Book>();
-    private string filePath = "books.txt"; // file where books will be stored
+    private string filePath = "books.json"; // JSON file
 
-    // Constructor loads books when the program starts
     public BookManager()
     {
         LoadFromFile();
     }
 
-    // Read books from file
+    // Load books from JSON
     private void LoadFromFile()
     {
         if (!File.Exists(filePath))
             return;
 
-        var lines = File.ReadAllLines(filePath);
+        string json = File.ReadAllText(filePath);
 
-        foreach (var line in lines)
+        if (!string.IsNullOrWhiteSpace(json))
         {
-            var parts = line.Split('|');
-
-            if (parts.Length == 3)
-            {
-                string title = parts[0];
-                string author = parts[1];
-                int year = int.Parse(parts[2]);
-
-                books.Add(new Book(title, author, year));
-            }
+            books = JsonSerializer.Deserialize<List<Book>>(json);
         }
     }
 
-    // Write all books to file
+    // Save books to JSON
     private void SaveToFile()
     {
-        List<string> lines = new List<string>();
+        string json = JsonSerializer.Serialize(
+            books,
+            new JsonSerializerOptions { WriteIndented = true }
+        );
 
-        foreach (var book in books)
-        {
-            lines.Add($"{book.Title}|{book.Author}|{book.Year}");
-        }
-
-        File.WriteAllLines(filePath, lines);
+        File.WriteAllText(filePath, json);
     }
 
-    // Add a book and save it to file
     public void AddBook(Book book)
     {
         books.Add(book);
@@ -57,7 +45,6 @@ public class BookManager
         Console.WriteLine("The book was successfully added!");
     }
 
-    // Show all stored books
     public void ShowAllBooks()
     {
         if (books.Count == 0)
@@ -74,14 +61,14 @@ public class BookManager
         Console.WriteLine();
     }
 
-    // Search a book by title
     public void SearchByTitle(string title)
     {
         var found = books.Find(b => b.Title.ToLower() == title.ToLower());
 
         if (found == null)
-            Console.WriteLine("No such book was found.");
+            Console.WriteLine("No such book found.");
         else
             Console.WriteLine("Found: " + found.ToString());
     }
 }
+
